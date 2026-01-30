@@ -1,0 +1,39 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.9
+    commands:
+      - echo "Installing Terraform..."
+      - yum install -y yum-utils
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum -y install terraform
+      
+  pre_build:
+    commands:
+      - echo "Terraform version check"
+      - terraform --version
+      - echo "Formatting check..."
+      # fmt -check はフォーマットが崩れているとエラー(終了コード非0)を返す
+      - terraform fmt -recursive -check
+      - echo "Validation check..."
+      - terraform validate
+
+  build:
+    commands:
+      - echo "Entered the build phase..."
+      - cd code/chapter4 # Terraformコードがあるディレクトリへ移動
+      - terraform init
+      - echo "Running Terraform Plan..."
+      - terraform plan -out=tfplan
+
+  post_build:
+    commands:
+      - echo "Build completed on `date`"
+
+artifacts:
+  files:
+    - code/chapter4/tfplan
+    - code/chapter4/.terraform/**/*
+  base-directory: '.'

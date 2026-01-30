@@ -1,0 +1,36 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.9
+    commands:
+      # Terraformのインストール
+      - echo "Installing Terraform..."
+      - yum install -y yum-utils
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum -y install terraform
+      # Trivyのインストール
+      - echo "Installing Trivy..."
+      - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+
+  pre_build:
+    commands:
+      - echo "Terraform validation..."
+      - terraform fmt -recursive -check
+      
+      # セキュリティスキャン
+      # --exit-code 1 に設定しているため、HIGH以上の脆弱性が見つかるとビルドが失敗する
+      - echo "Running Trivy Security Scan..."
+      - trivy config ./code/chapter4 --exit-code 1 --severity HIGH,CRITICAL 
+
+  build:
+    commands:
+      - echo "Build phase..."
+      - cd code/chapter4
+      - terraform init
+      - terraform plan -out=tfplan
+
+artifacts:
+  files:
+    - code/chapter4/tfplan
